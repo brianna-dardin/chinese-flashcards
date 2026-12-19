@@ -1,0 +1,39 @@
+import React, { useState, useEffect } from "react";
+import ListTable from "../components/ListTable";
+
+const PAGE_SIZE = 100;
+
+export default function SessionsPage() {
+  const [sessions, setSessions] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sessionCount, setSessionCount] = useState(1);
+  
+  useEffect(() => {
+    fetch(`/api/session/page/${currentPage}`).then(res => res.json()).then(data => {
+      setSessions(data);
+    });
+  }, [currentPage]);
+
+  useEffect(() => {
+    fetch(`/api/session/count`).then(res => res.json()).then(data => {
+      setSessionCount(parseInt(data));
+    });
+  }, []);
+
+  const updateCurrentPage = (page) => {
+    setCurrentPage(page);
+  }
+
+  let totalPages = 0;
+  if (sessionCount) {
+    totalPages = Math.ceil(sessionCount / PAGE_SIZE);
+  }
+
+  if (sessions.length > 0) {
+    return (
+      <ListTable data={sessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+    )
+  } else {
+    <p>Loading SessionsPage</p>
+  }
+}
