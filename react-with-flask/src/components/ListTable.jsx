@@ -27,9 +27,15 @@ export default function ListTable(props) {
                             return (
                                 <tr key={`${i}-rows`}>
                                 {Object.entries(d).map(([k, v], j) => {
-                                    return (
-                                        <td key={`${i}-${j}-cells`}>{v}</td>
-                                    )
+                                    if (v && Object.keys(v).includes("link")) {
+                                        return (
+                                            <td key={`${i}-${j}-cells`}><a href={v.link}>{v.value}</a></td>
+                                        )
+                                    } else {
+                                        return (
+                                            <td key={`${i}-${j}-cells`}>{v}</td>
+                                        )
+                                    }
                                 })}
                                 </tr>
                             )

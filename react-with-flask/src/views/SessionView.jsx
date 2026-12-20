@@ -40,6 +40,10 @@ export default function SessionView() {
 
         const newFlashcards = flashcards.map((f,i) => {
             return {
+                "Term Id" : {
+                    "value" : f.term_id,
+                    "link" : "/term/" + f.term_id
+                },
                 "English" : f.english,
                 "Pin Yin" : f.pinyin,
                 "Characters": f.characters,

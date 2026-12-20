@@ -120,7 +120,7 @@ def get_terms(page):
     df = process_session_dates(df, card_df)
     return df.to_json(orient="records", force_ascii=False)
 
-def get_flash_cards(where_clause, page):
+def get_flash_cards(where_clause, page=0, order_by=None):
     term_cols = ['t.characters', 't.traditional', 't.english', 't.pinyin', 't.sound_url',
        't.active', 't.current_level', 't.previous_level', 't.level_updated_date',
        't.created_date']
@@ -129,7 +129,9 @@ def get_flash_cards(where_clause, page):
     query += "LEFT JOIN sessions s ON s.id = f.session_id "
     query += "LEFT JOIN terms t ON t.id = f.term_id "
     query += where_clause
-    query += " ORDER BY f.new_level, f.original_level, t.created_date"
+
+    if order_by:
+        query += f" ORDER BY {order_by}"
 
     if page > 0:
         offset = CARD_PAGE_SIZE * (page-1)
@@ -149,7 +151,7 @@ def get_session_flashcards(session_id, page):
     if len(df) != 1:
         abort(400, "Session ID does not exist")
 
-    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page)
+    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.new_level, f.original_level, t.created_date")
     return card_df.to_json(orient="records", force_ascii=False)
 
 @app.route("/api/session/<int:session_id>", methods=["GET"])
@@ -165,6 +167,32 @@ def get_this_session(session_id):
     df = prepare_data(df, card_df, "session_id")
     return df.to_json(orient="records", force_ascii=False)
 
-@app.route('/api/time')
-def get_current_time():
-    return {'time': time.time()}
+@app.route("/api/term/<int:term_id>/flashcards/<int:page>", methods=["GET"])
+def get_term_flashcards(term_id, page):
+    if not isinstance(term_id, int):
+        abort(400, "Term ID must be an integer")
+
+    if not isinstance(page, int):
+        abort(400, "Page must be an integer")
+
+    df = pd.read_sql("select * from terms where id = " + str(term_id), engine)
+    if len(df) != 1:
+        abort(400, "Term ID does not exist")
+
+    card_df = get_flash_cards("WHERE f.term_id = " + str(term_id), page, "s.completed_date")
+    return card_df.to_json(orient="records", force_ascii=False)
+
+@app.route("/api/term/<int:term_id>", methods=["GET"])
+def get_this_term(term_id):
+    if not isinstance(term_id, int):
+        abort(400, "Term ID must be an integer")
+
+    df = pd.read_sql("select * from terms where id = " + str(term_id), engine)
+    if len(df) != 1:
+        abort(400, "Term ID does not exist")
+
+    card_df = get_flash_cards("WHERE f.term_id = " + str(term_id), 0)
+    df = prepare_data(df, card_df, "term_id")
+    df = process_session_dates(df, card_df)
+
+    return df.to_json(orient="records", force_ascii=False)
