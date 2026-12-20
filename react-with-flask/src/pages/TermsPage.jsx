@@ -7,7 +7,7 @@ export default function TermsPage() {
   const [terms, setTerms] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [termCount, setTermCount] = useState(1);
-  
+
   useEffect(() => {
     fetch(`/api/term/page/${currentPage}`).then(res => res.json()).then(data => {
       setTerms(data);
@@ -30,8 +30,21 @@ export default function TermsPage() {
   }
 
   if (terms.length > 0) {
+    const newTerms = terms.map((t,i) => {
+      let termObj = {"id" : {
+          "value" : t.id,
+          "link" : "/term/" + t.id
+      }};
+      Object.entries(t).forEach(([k, v], j) => {
+        if (k != "id" && k != "sound_url") {
+          termObj[k] = v
+        }
+      });
+      return termObj;
+    });
+
     return (
-      <ListTable data={terms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
     )
   } else {
     <p>Loading TermsPage</p>

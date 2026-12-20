@@ -1,4 +1,4 @@
-import time
+import datetime
 from flask import Flask, jsonify, abort, request
 import pandas as pd
 from urllib.parse import quote_plus
@@ -71,6 +71,20 @@ def process_session_dates(df, card_df):
     df = pd.merge(df, last, how="left", left_on="id", right_on=parent_id)
     return df
 
+def to_date_string(date):
+    if isinstance(date, datetime.datetime):
+        return date.strftime("%D %r")
+    if isinstance(date, datetime.date):
+        return date.strftime("%D")
+    return None
+
+def convert_date_columns(df):
+    for col in df.columns.to_list():
+        has_nulls = pd.to_datetime(df.eval(col), format='%d/%m/%Y', errors='coerce').isnull().any()
+        if not has_nulls:
+            df[col] = df.apply(lambda row: to_date_string(row[col]), axis=1)
+    return df
+
 def get_count(table):
     count_stmt = select(func.count()).select_from(table)
     conn = engine.connect()
@@ -99,6 +113,7 @@ def get_sessions(page):
     card_df = pd.read_sql(flash_query, engine)
 
     df = prepare_data(df, card_df, "session_id")
+    df = convert_date_columns(df)
     return df.to_json(orient="records", force_ascii=False)
 
 @app.route("/api/term/page/<int:page>", methods=["GET"])
@@ -118,6 +133,7 @@ def get_terms(page):
 
     df = prepare_data(df, card_df, "term_id")
     df = process_session_dates(df, card_df)
+    df = convert_date_columns(df)
     return df.to_json(orient="records", force_ascii=False)
 
 def get_flash_cards(where_clause, page=0, order_by=None):
@@ -152,6 +168,7 @@ def get_session_flashcards(session_id, page):
         abort(400, "Session ID does not exist")
 
     card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.new_level, f.original_level, t.created_date")
+    card_df = convert_date_columns(card_df)
     return card_df.to_json(orient="records", force_ascii=False)
 
 @app.route("/api/session/<int:session_id>", methods=["GET"])
@@ -165,6 +182,7 @@ def get_this_session(session_id):
 
     card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), 0)
     df = prepare_data(df, card_df, "session_id")
+    df = convert_date_columns(df)
     return df.to_json(orient="records", force_ascii=False)
 
 @app.route("/api/term/<int:term_id>/flashcards/<int:page>", methods=["GET"])
@@ -180,6 +198,7 @@ def get_term_flashcards(term_id, page):
         abort(400, "Term ID does not exist")
 
     card_df = get_flash_cards("WHERE f.term_id = " + str(term_id), page, "s.completed_date")
+    card_df = convert_date_columns(card_df)
     return card_df.to_json(orient="records", force_ascii=False)
 
 @app.route("/api/term/<int:term_id>", methods=["GET"])
@@ -194,5 +213,6 @@ def get_this_term(term_id):
     card_df = get_flash_cards("WHERE f.term_id = " + str(term_id), 0)
     df = prepare_data(df, card_df, "term_id")
     df = process_session_dates(df, card_df)
+    df = convert_date_columns(df)
 
     return df.to_json(orient="records", force_ascii=False)

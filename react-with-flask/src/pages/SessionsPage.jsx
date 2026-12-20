@@ -30,8 +30,21 @@ export default function SessionsPage() {
   }
 
   if (sessions.length > 0) {
+    const newSessions = sessions.map((s,i) => {
+      let sessObj = {"id" : {
+          "value" : s.id,
+          "link" : "/session/" + s.id
+      }};
+      Object.entries(s).forEach(([k, v], j) => {
+        if (k != "id") {
+          sessObj[k] = v
+        }
+      });
+      return sessObj;
+    });
+
     return (
-      <ListTable data={sessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      <ListTable data={newSessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
     )
   } else {
     return (
