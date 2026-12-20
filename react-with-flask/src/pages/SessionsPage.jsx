@@ -7,7 +7,7 @@ export default function SessionsPage() {
   const [sessions, setSessions] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [sessionCount, setSessionCount] = useState(1);
-  
+
   useEffect(() => {
     fetch(`/api/session/page/${currentPage}`).then(res => res.json()).then(data => {
       setSessions(data);
@@ -34,6 +34,8 @@ export default function SessionsPage() {
       <ListTable data={sessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
     )
   } else {
-    <p>Loading SessionsPage</p>
+    return (
+        <p>Loading SessionsPage</p>
+    )
   }
 }

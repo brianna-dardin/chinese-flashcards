@@ -22,7 +22,8 @@ terms_table = meta_data.tables[f'{db_name}.terms']
 sessions_table = meta_data.tables[f'{db_name}.sessions']
 flashcards_table = meta_data.tables[f'{db_name}.flashcards']
 
-PAGE_SIZE = 100
+ITEM_PAGE_SIZE = 100
+CARD_PAGE_SIZE = 10
 
 @app.errorhandler(400)
 def custom400(error):
@@ -86,8 +87,11 @@ def get_term_count():
 
 @app.route("/api/session/page/<int:page>", methods=["GET"])
 def get_sessions(page):
-    offset = PAGE_SIZE * (page-1)
-    sess_query = f"select * from sessions limit {PAGE_SIZE} offset {offset}"
+    if not isinstance(page, int):
+        abort(400, "Page must be an integer")
+
+    offset = ITEM_PAGE_SIZE * (page-1)
+    sess_query = f"select * from sessions limit {ITEM_PAGE_SIZE} offset {offset}"
     df = pd.read_sql(sess_query, engine)
 
     sess_ids = [str(x) for x in list(df["id"].unique())]
@@ -99,8 +103,11 @@ def get_sessions(page):
 
 @app.route("/api/term/page/<int:page>", methods=["GET"])
 def get_terms(page):
-    offset = PAGE_SIZE * (page-1)
-    term_query = f"select * from terms limit {PAGE_SIZE} offset {offset}"
+    if not isinstance(page, int):
+        abort(400, "Page must be an integer")
+
+    offset = ITEM_PAGE_SIZE * (page-1)
+    term_query = f"select * from terms limit {ITEM_PAGE_SIZE} offset {offset}"
     df = pd.read_sql(term_query, engine)
 
     term_ids = [str(x) for x in list(df["id"].unique())]
@@ -111,6 +118,51 @@ def get_terms(page):
 
     df = prepare_data(df, card_df, "term_id")
     df = process_session_dates(df, card_df)
+    return df.to_json(orient="records", force_ascii=False)
+
+def get_flash_cards(where_clause, page):
+    term_cols = ['t.characters', 't.traditional', 't.english', 't.pinyin', 't.sound_url',
+       't.active', 't.current_level', 't.previous_level', 't.level_updated_date',
+       't.created_date']
+    
+    query = "SELECT f.*, s.completed_date, " + ",".join(term_cols) + " FROM flashcards f "
+    query += "LEFT JOIN sessions s ON s.id = f.session_id "
+    query += "LEFT JOIN terms t ON t.id = f.term_id "
+    query += where_clause
+    query += " ORDER BY f.new_level, f.original_level, t.created_date"
+
+    if page > 0:
+        offset = CARD_PAGE_SIZE * (page-1)
+        query += f" LIMIT {CARD_PAGE_SIZE} OFFSET {offset}"
+
+    return pd.read_sql(query, engine)
+
+@app.route("/api/session/<int:session_id>/flashcards/<int:page>", methods=["GET"])
+def get_session_flashcards(session_id, page):
+    if not isinstance(session_id, int):
+        abort(400, "Session ID must be an integer")
+
+    if not isinstance(page, int):
+        abort(400, "Page must be an integer")
+
+    df = pd.read_sql("select * from sessions where id = " + str(session_id), engine)
+    if len(df) != 1:
+        abort(400, "Session ID does not exist")
+
+    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page)
+    return card_df.to_json(orient="records", force_ascii=False)
+
+@app.route("/api/session/<int:session_id>", methods=["GET"])
+def get_this_session(session_id):
+    if not isinstance(session_id, int):
+        abort(400, "Session ID must be an integer")
+
+    df = pd.read_sql("select * from sessions where id = " + str(session_id), engine)
+    if len(df) != 1:
+        abort(400, "Session ID does not exist")
+
+    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), 0)
+    df = prepare_data(df, card_df, "session_id")
     return df.to_json(orient="records", force_ascii=False)
 
 @app.route('/api/time')

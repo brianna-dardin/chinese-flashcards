@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 import HomePage from "./pages/HomePage";
 import TermsPage from "./pages/TermsPage";
 import SessionsPage from "./pages/SessionsPage";
+import SessionView from "./views/SessionView";
 import './App.css'
 
 const root = document.getElementById("root");
@@ -14,6 +15,7 @@ ReactDOM.createRoot(root).render(
       <Route path="/" element={<HomePage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/sessions" element={<SessionsPage />} />
+      <Route path="/session/:sessionId" element={<SessionView />} />
     </Routes>
   </BrowserRouter>,
 );
