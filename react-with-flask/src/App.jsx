@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 import HomePage from "./pages/HomePage";
 import TermsPage from "./pages/TermsPage";
 import SessionsPage from "./pages/SessionsPage";
+import PlayFlashcardsPage from "./pages/PlayFlashcardsPage";
 import SessionView from "./views/SessionView";
 import TermView from "./views/TermView";
 import './App.css'
@@ -18,6 +19,7 @@ ReactDOM.createRoot(root).render(
       <Route path="/sessions" element={<SessionsPage />} />
       <Route path="/session/:sessionId" element={<SessionView />} />
       <Route path="/term/:termId" element={<TermView />} />
+      <Route path="/play" element={<PlayFlashcardsPage />} />
     </Routes>
   </BrowserRouter>,
 );

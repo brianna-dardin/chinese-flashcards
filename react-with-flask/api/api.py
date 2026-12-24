@@ -1,18 +1,26 @@
-import datetime
-from flask import Flask, jsonify, abort, request
-import pandas as pd
+import os
+from dotenv import load_dotenv
 from urllib.parse import quote_plus
+
+import datetime
+from dateutil.tz import gettz
+
+import pandas as pd
 from sqlalchemy import create_engine, select, func
 from sqlalchemy.schema import MetaData
 from sqlalchemy.sql.expression import bindparam
 
+from flask import Flask, jsonify, abort, request
+
 app = Flask(__name__)
 app.config["DEBUG"] = True
 
-name = "root"
-password = quote_plus("Bri33j2k@")
-host_url = "localhost"
-db_name = "chinese_flashcards"
+load_dotenv()
+
+name = os.environ["DB_USER"]
+password = quote_plus(os.environ["DB_PASSWORD"])
+host_url = os.environ["DB_HOST"]
+db_name = os.environ["DB_NAME"]
 
 engine = create_engine(f'mysql://{name}:{password}@{host_url}/{db_name}?charset=utf8', pool_timeout=20, pool_recycle=299)
 meta_data = MetaData(schema=db_name)
@@ -216,3 +224,245 @@ def get_this_term(term_id):
     df = convert_date_columns(df)
 
     return df.to_json(orient="records", force_ascii=False)
+
+def get_today():
+    tz_info = gettz('America/Los_Angeles')
+    return datetime.datetime.now(tz_info)
+
+def get_next_session_data():
+    session_query = "select * from sessions where completed_date is not null "
+    session_query += "order by completed_date desc limit 1"
+    last_sess_df = pd.read_sql(session_query, engine)
+
+    today = get_today().date()
+
+    sess_num = last_sess_df.iloc[0]['session_number']
+    if today > last_sess_df.iloc[0]['completed_date']:
+        sess_num += 1
+    elif today == last_sess_df.iloc[0]['completed_date']:
+        return { "sess_num" : sess_num, "next_level" : None }
+
+    if sess_num % 2 > 0:
+        next_level = "2"
+    if (sess_num - 2) % 4 == 0:
+        next_level = "3"
+    if (sess_num - 4) % 8 == 0:
+        next_level = "4"
+    if (sess_num - 8) % 16 == 0:
+        next_level = "5"
+    if sess_num % 32 == 0:
+        next_level = "6"
+    if sess_num % 16 == 0 and (sess_num / 16) % 2 > 0:
+        next_level = "7"
+
+    return { "sess_num" : sess_num, "next_level" : next_level }
+
+@app.route("/api/session/levels", methods=["GET"])
+def prepare_new_session():
+    next_session_dict = get_next_session_data()
+
+    level_list = ["1"]
+    if next_session_dict["next_level"]:
+        level_list.extend([next_session_dict["next_level"], "8"])
+    else:
+        level_list.append("8")
+
+    today = get_today()
+    today_str = today.strftime("%Y-%m-%d")
+
+    term_query = "select current_level, count(*) as total from terms "
+    term_query += f"where current_level in ({','.join(level_list)}) "
+    term_query += "and (level_updated_date is null or level_updated_date < '{}') ".format(today_str)
+    term_query += "and active = 1 "
+    term_query += "group by current_level"
+    term_agg_df = pd.read_sql(term_query, engine)
+
+    level_dict = {}
+    for i, row in term_agg_df.iterrows():
+        level_dict[row["current_level"]] = row["total"]
+
+    return jsonify(level_dict)
+
+@app.route("/api/session/new", methods=["POST"])
+def create_new_session():
+    if not request.json or not 'level_drawn' in request.json or not 'number_new_cards' in request.json:
+        abort(400, "Some required data is missing. Please fill all required fields and try again.")
+
+    level_drawn = ""
+    if not isinstance(request.json['level_drawn'], str):
+        level_drawn = str(request.json['level_drawn'])
+    else:
+        level_drawn = request.json['level_drawn']
+
+    next_session_dict = get_next_session_data()
+
+    level_list = []
+    if level_drawn == "1":
+        level_list.append("1")
+    if next_session_dict["next_level"]:
+        level_list.append(next_session_dict["next_level"])
+
+    if len(level_list) > 0:
+        term_query = "select * from terms where current_level in ("
+        term_query += ",".join(level_list) + ") "
+        term_query += "and active = 1 "
+        term_query += "order by current_level asc, created_date asc"
+        term_df = pd.read_sql(term_query, engine)
+    else:
+        term_df = []
+
+    retired_query = "select * from terms where current_level = 8 "
+    retired_query += "and active = 1 "
+    retired_query += "order by level_updated_date asc, created_date asc"
+    retired_df = pd.read_sql(retired_query, engine)
+
+    if len(term_df) > 0 or (level_drawn == "8" and len(retired_df) > 0):
+        if not request.json['number_new_cards']:
+            number_new_cards = 0
+        elif not isinstance(request.json['number_new_cards'], int):
+            number_new_cards = int(request.json['number_new_cards'])
+        else:
+            number_new_cards = request.json['number_new_cards']
+
+        session_levels = []
+        if len(level_list) > 0:
+            session_levels.extend(level_list)
+        if level_drawn == "8":
+            session_levels.append("8")
+        levels = ";".join(session_levels)
+
+        sess_dict = {
+            'number_new_cards' : number_new_cards,
+            'session_number' : next_session_dict['sess_num'],
+            'levels' : levels
+        }
+
+        ins_sess = sessions_table.insert().values(sess_dict)
+        conn = engine.connect()
+        sess_result = conn.execute(ins_sess)
+        conn.commit()
+
+        if sess_result.rowcount != 1:
+            abort(500, "Session insert failed")
+
+        session_id = sess_result.inserted_primary_key[0]
+
+        card_list = []
+
+        if level_drawn == "8":
+            for i, row in retired_df.iterrows():
+                if len(card_list) == number_new_cards:
+                    break
+
+                card_dict = {
+                    "term_id" : row["id"],
+                    "session_id" : session_id,
+                    "original_level" : row["current_level"],
+                    "number_incorrect" : 0,
+                }
+                card_list.append(card_dict)
+
+        if len(term_df) > 0:
+            for level in level_list:
+                this_list = []
+                this_df = term_df.loc[term_df['current_level'] == level]
+
+                for i, row in this_df.iterrows():
+                    if level == "1" and len(this_list) == number_new_cards:
+                        break
+
+                    card_dict = {
+                        "term_id" : row["id"],
+                        "session_id" : session_id,
+                        "original_level" : row["current_level"],
+                        "number_incorrect" : 0,
+                    }
+                    this_list.append(card_dict)
+
+                card_list.extend(this_list)
+
+        ins_cards = flashcards_table.insert().values(card_list)
+        card_result = conn.execute(ins_cards)
+        conn.commit()
+
+        if card_result.rowcount != len(card_list):
+            abort(500, "Flashcard insert failed")
+
+        return jsonify({ "session_id" : session_id })
+    else:
+        abort(500, "No cards are available")
+
+@app.route("/api/session/<int:session_id>/edit", methods=["POST"])
+def edit_this_session(session_id):
+    if not isinstance(session_id, int):
+        abort(400, "Session ID must be an integer")
+
+    if not request.json or len(request.json) == 0:
+        abort(400, "The flashcard data is missing. Please add the flashcards to the request and try again.")
+
+    today = get_today()
+    today_str = today.strftime("%Y-%m-%d")
+
+    sess_dict = {
+        "id" : session_id,
+        "completed_date" : today_str
+    }
+
+    update_sess = sessions_table.update().where(sessions_table.c.id == session_id).values(sess_dict)
+    conn = engine.connect()
+    sess_result = conn.execute(update_sess)
+    conn.commit()
+
+    if sess_result.rowcount != 1:
+        abort(500, "Session update failed")
+
+    card_update_list = []
+    term_update_list = []
+
+    for card in request.json:
+        number_incorrect = 0
+        if card["number_incorrect"] is not None:
+            if not isinstance(card["number_incorrect"], int):
+                number_incorrect = int(card["number_incorrect"])
+            else:
+                number_incorrect = card["number_incorrect"]
+
+        card_update_list.append({
+            "fid" : card["id"],
+            "new_level" : card["new_level"],
+            "number_incorrect" : number_incorrect
+        })
+
+        term_update_list.append({
+            "tid" : card["term_id"],
+            "current_level" : card["new_level"],
+            "previous_level" : card["original_level"],
+            "level_updated_date" : today_str
+        })
+
+    card_stmt = flashcards_table.update().\
+    where(flashcards_table.c.id == bindparam('fid')).\
+    values({
+        'new_level': bindparam('new_level'),
+        'number_incorrect': bindparam('number_incorrect')
+    })
+    card_result = conn.execute(card_stmt, card_update_list)
+    conn.commit()
+
+    if card_result.rowcount != len(card_update_list):
+        abort(500, "Flashcard update failed")
+
+    term_stmt = terms_table.update().\
+    where(terms_table.c.id == bindparam('tid')).\
+    values({
+        'current_level': bindparam('current_level'),
+        'previous_level': bindparam('previous_level'),
+        'level_updated_date': bindparam('level_updated_date'),
+    })
+    term_result = conn.execute(term_stmt, term_update_list)
+    conn.commit()
+
+    if term_result.rowcount != len(term_update_list):
+        abort(500, "Term update failed")
+
+    return get_this_session(session_id)

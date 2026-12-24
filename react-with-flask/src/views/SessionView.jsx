@@ -23,9 +23,6 @@ export default function SessionView() {
         });
     }, [params, currentPage]);
 
-    console.log(session);
-    console.log(flashcards);
-
     const updateCurrentPage = (page) => {
         setCurrentPage(page);
     }
