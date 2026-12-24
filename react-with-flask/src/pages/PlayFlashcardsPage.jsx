@@ -63,18 +63,21 @@ export default function PlayFlashcardsPage() {
     };
 
     const handleCorrect = () => {
-        setFlashcards(flashcards.map((f,i) => {
+        let newFlashcards = flashcards.map((f,i) => {
             if (f.id == currentCard.id) {
-                let newLevel = Number(f.previous_level) + 1;
+                let newLevel = Number(f.original_level) + 1;
                 if (f.number_incorrect > 0) {
                     newLevel = 2;
-                } else if (f.previous_level == "8") {
+                } else if (f.original_level == "8") {
                     newLevel = 8;
                 }
-                f.new_level = newLevel.toString();
+                const newCard = structuredClone(f);
+                newCard.new_level = newLevel.toString();
+                return newCard;
             }
             return f;
-        }));
+        })
+        setFlashcards(newFlashcards);
 
         if (cardsToDisplay.length > 1) {
             let newList = []
@@ -95,7 +98,7 @@ export default function PlayFlashcardsPage() {
                     headers: {
                         "Content-Type": "application/json",
                     },
-                    body: JSON.stringify(flashcards)
+                    body: JSON.stringify(newFlashcards)
                 }).then(res => res.json()).then(data => {
                     navigate(`/session/${session.id}`);
                 });
@@ -107,12 +110,15 @@ export default function PlayFlashcardsPage() {
     }
 
     const handleIncorrect = () => {
-        setFlashcards(flashcards.map((f,i) => {
+        let newFlashcards = flashcards.map((f,i) => {
             if (f.id == currentCard.id) {
-                f.number_incorrect = f.number_incorrect + 1;
+                const newCard = structuredClone(f);
+                newCard.number_incorrect++;
+                return newCard;
             }
             return f;
-        }));
+        })
+        setFlashcards(newFlashcards);
 
         let newList = []
         cardsToDisplay.forEach((f, j) => {
