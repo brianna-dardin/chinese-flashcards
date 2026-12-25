@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router";
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
@@ -10,9 +11,14 @@ export default function TermsPage() {
   const [terms, setTerms] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [termCount, setTermCount] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  if (searchParams && searchParams.get("page") && currentPage != searchParams.get("page")) {
+    setCurrentPage(parseInt(searchParams.get("page")));
+  }
 
   useEffect(() => {
-    fetch(`/api/term/page/${currentPage}`).then(res => res.json()).then(data => {
+    fetch(`/api/term?${searchParams}`).then(res => res.json()).then(data => {
       setTerms(data);
     });
   }, [currentPage]);
@@ -24,7 +30,7 @@ export default function TermsPage() {
   }, []);
 
   const updateCurrentPage = (page) => {
-    setCurrentPage(page);
+    setSearchParams(`?${new URLSearchParams({ page: page })}`);
   }
   
   let totalPages = 0;

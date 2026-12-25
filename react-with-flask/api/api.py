@@ -107,9 +107,11 @@ def get_session_count():
 def get_term_count():
     return get_count(terms_table)
 
-@app.route("/api/session/page/<int:page>", methods=["GET"])
-def get_sessions(page):
-    if not isinstance(page, int):
+@app.route("/api/session", methods=["GET"])
+def get_sessions():
+    try:
+        page = int(request.args.get('page', "1"))
+    except:
         abort(400, "Page must be an integer")
 
     offset = ITEM_PAGE_SIZE * (page-1)
@@ -124,9 +126,11 @@ def get_sessions(page):
     df = convert_date_columns(df)
     return df.to_json(orient="records", force_ascii=False)
 
-@app.route("/api/term/page/<int:page>", methods=["GET"])
-def get_terms(page):
-    if not isinstance(page, int):
+@app.route("/api/term", methods=["GET"])
+def get_terms():
+    try:
+        page = int(request.args.get('page', "1"))
+    except:
         abort(400, "Page must be an integer")
 
     offset = ITEM_PAGE_SIZE * (page-1)

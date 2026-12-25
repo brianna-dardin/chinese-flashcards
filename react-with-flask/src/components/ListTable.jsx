@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import Table from 'react-bootstrap/Table';
 import PaginationComponent from "../components/Pagination";
 
 export default function ListTable(props) {
     useEffect(() => {
-        console.log("Change in child detected, rendering new data");
     }, [props]);
 
     if (props.data.length > 0) {

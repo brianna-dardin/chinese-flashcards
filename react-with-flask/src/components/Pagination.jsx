@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import Pagination from "react-bootstrap/Pagination";
 
 const DOTS = "...";
@@ -47,7 +47,6 @@ const getPaginationRange = (currentPage, totalPageCount, siblingCount, totalPage
 
 export default function PaginationComponent(props) {
     useEffect(() => {
-        console.log("Change in child detected, rendering new data");
     }, [props]);
 
     const handlePageChange = (e, p) => {
