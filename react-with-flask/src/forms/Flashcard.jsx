@@ -31,17 +31,17 @@ export default function Flashcard(props) {
 
         if (showFront) {
             return (
-                <Card onClick={frontClicked} className="text-center">
+                <Card onClick={frontClicked} className="text-center w-75 mx-auto">
                     <Card.Body>
-                        <h3>{characters}</h3>
+                        <h2>{characters}</h2>
                     </Card.Body>
                 </Card>
             )
         } else {
             return (
-                <Card className="text-center">
+                <Card className="text-center w-75 mx-auto">
                     <Card.Body>
-                        <h3>{characters}</h3>
+                        <h2>{characters}</h2>
                         <h4>{props.card.pinyin}</h4>
                         <h4>{props.card.english}</h4>
                         <audio controls="controls" src={props.card.sound_url}></audio>

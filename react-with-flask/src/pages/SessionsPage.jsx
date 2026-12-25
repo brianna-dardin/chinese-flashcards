@@ -44,7 +44,11 @@ export default function SessionsPage() {
     });
 
     return (
-      <ListTable data={newSessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      <>
+        <h2>Sessions</h2>
+        <hr/>
+        <ListTable data={newSessions} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      </>
     )
   } else {
     return (

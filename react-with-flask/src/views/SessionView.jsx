@@ -41,10 +41,10 @@ export default function SessionView() {
                     "value" : f.term_id,
                     "link" : "/term/" + f.term_id
                 },
-                "English" : f.english,
                 "Pin Yin" : f.pinyin,
                 "Characters": f.characters,
                 "Traditional" : f.traditional,
+                "English" : f.english,
                 "New Level" : f.original_level + " → " + f.new_level,
                 "# Times Incorrect" : f.number_incorrect
             }

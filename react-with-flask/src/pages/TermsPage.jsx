@@ -44,7 +44,11 @@ export default function TermsPage() {
     });
 
     return (
-      <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      <>
+        <h2>Terms</h2>
+        <hr/>
+        <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      </>
     )
   } else {
     <p>Loading TermsPage</p>

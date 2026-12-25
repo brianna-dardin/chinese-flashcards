@@ -57,13 +57,18 @@ export default function TermView() {
                 "# Times Incorrect" : f.number_incorrect
             }
         })
+        
+        const flashcardSection = flashcards.length > 0 ? 
+            <ListTable data={newFlashcards} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+            :
+            <div className="text-center">This term has not yet appeared in a flashcard session!</div>;
 
         return (
             <>
                 <h4>Term ID: {term.id}</h4>
                 <hr/>
                 <div className="text-center">
-                    <h3>{characters}</h3>
+                    <h2>{characters}</h2>
                     <h4>{term.pinyin}</h4>
                     <h4>{term.english}</h4>
                     <audio controls="controls" src={term.sound_url}></audio>
@@ -98,7 +103,8 @@ export default function TermView() {
                     </tbody>
                 </Table>
                 <hr/>
-                <ListTable data={newFlashcards} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+                <h4>Flashcards</h4>
+                {flashcardSection}
             </>
         )
     } else {

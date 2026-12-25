@@ -88,7 +88,7 @@ def to_date_string(date):
 
 def convert_date_columns(df):
     for col in df.columns.to_list():
-        has_nulls = pd.to_datetime(df.eval(col), format='%d/%m/%Y', errors='coerce').isnull().any()
+        has_nulls = pd.to_datetime(df[col].dropna(), format='%d/%m/%Y', errors='coerce').isnull().any()
         if not has_nulls:
             df[col] = df.apply(lambda row: to_date_string(row[col]), axis=1)
     return df
@@ -175,7 +175,7 @@ def get_session_flashcards(session_id, page):
     if len(df) != 1:
         abort(400, "Session ID does not exist")
 
-    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.new_level, f.original_level, t.created_date")
+    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.number_incorrect desc, f.original_level, f.new_level, t.created_date")
     card_df = convert_date_columns(card_df)
     return card_df.to_json(orient="records", force_ascii=False)
 
