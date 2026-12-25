@@ -23,9 +23,6 @@ export default function TermView() {
         });
     }, [params, currentPage]);
 
-    console.log(term);
-    console.log(flashcards);
-
     const updateCurrentPage = (page) => {
         setCurrentPage(page);
     }
@@ -39,9 +36,9 @@ export default function TermView() {
         const createdDateObj = new Date(term.created_date);
         const createdDate = createdDateObj.toDateString() + " " + createdDateObj.toLocaleTimeString();
 
-        const levelDate = new Date(term.level_updated_date).toDateString();
-        const firstDate = new Date(term.first_session_date).toDateString();
-        const lastDate = new Date(term.last_session_date).toDateString();
+        const levelDate = term.level_updated_date ? new Date(term.level_updated_date).toDateString() : "";
+        const firstDate = term.first_session_date ? new Date(term.first_session_date).toDateString() : "";
+        const lastDate = term.last_session_date ? new Date(term.last_session_date).toDateString() : "";
 
         const isActive = term.active ? "✅" : "❌";
         const characters = term.traditional ? term.characters + " | " + term.traditional : term.characters;

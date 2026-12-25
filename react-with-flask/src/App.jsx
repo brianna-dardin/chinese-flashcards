@@ -7,6 +7,7 @@ import SessionsPage from "./pages/SessionsPage";
 import PlayFlashcardsPage from "./pages/PlayFlashcardsPage";
 import SessionView from "./views/SessionView";
 import TermView from "./views/TermView";
+import CreateTerm from "./forms/CreateTerm";
 import './App.css'
 
 const root = document.getElementById("root");
@@ -20,6 +21,7 @@ ReactDOM.createRoot(root).render(
       <Route path="/session/:sessionId" element={<SessionView />} />
       <Route path="/term/:termId" element={<TermView />} />
       <Route path="/play" element={<PlayFlashcardsPage />} />
+      <Route path="/term/new" element={<CreateTerm />} />
     </Routes>
   </BrowserRouter>,
 );

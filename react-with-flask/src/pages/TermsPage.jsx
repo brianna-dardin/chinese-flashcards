@@ -1,4 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
+import Button from 'react-bootstrap/Button';
+import Container from 'react-bootstrap/Container';
+import Row from 'react-bootstrap/Row';
+import Col from 'react-bootstrap/Col';
 import ListTable from "../components/ListTable";
 
 const PAGE_SIZE = 100;
@@ -19,6 +24,8 @@ export default function TermsPage() {
       setTermCount(parseInt(data));
     });
   }, []);
+
+  let navigate = useNavigate();
 
   const updateCurrentPage = (page) => {
     setCurrentPage(page);
@@ -43,9 +50,19 @@ export default function TermsPage() {
       return termObj;
     });
 
+    const handleNewClick = (e) => {
+      e.preventDefault();
+      navigate(`/term/new`);
+    }
+
     return (
       <>
-        <h2>Terms</h2>
+        <Container fluid>
+          <Row>
+            <Col><h3>Terms</h3></Col>
+            <Col><Button className="float-end" onClick={handleNewClick}>New Term</Button></Col>
+          </Row>
+        </Container>
         <hr/>
         <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
       </>

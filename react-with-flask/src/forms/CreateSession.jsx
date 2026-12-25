@@ -72,7 +72,7 @@ export default function CreateSession(props) {
 
         return (
             <>
-                <h2 className="text-center">Start New Flashcard Session</h2>
+                <h3 className="text-center">Start New Flashcard Session</h3>
                 <Alert show={showError} variant="danger" onClose={() => setShowError(false)} dismissible>
                     <Alert.Heading>Error</Alert.Heading>
                     <p>
