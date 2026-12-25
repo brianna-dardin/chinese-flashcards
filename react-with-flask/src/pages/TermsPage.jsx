@@ -50,17 +50,11 @@ export default function TermsPage() {
       return termObj;
     });
 
-    const handleNewClick = (e) => {
-      e.preventDefault();
-      navigate(`/term/new`);
-    }
-
     return (
       <>
         <Container fluid>
           <Row>
             <Col><h3>Terms</h3></Col>
-            <Col><Button className="float-end" onClick={handleNewClick}>New Term</Button></Col>
           </Row>
         </Container>
         <hr/>
