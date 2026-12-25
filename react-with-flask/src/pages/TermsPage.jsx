@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from "react";
+import Container from 'react-bootstrap/Container';
+import Row from 'react-bootstrap/Row';
+import Col from 'react-bootstrap/Col';
 import ListTable from "../components/ListTable";
 
 const PAGE_SIZE = 100;
@@ -44,7 +47,15 @@ export default function TermsPage() {
     });
 
     return (
-      <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      <>
+        <Container fluid>
+          <Row>
+            <Col><h3>Terms</h3></Col>
+          </Row>
+        </Container>
+        <hr/>
+        <ListTable data={newTerms} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+      </>
     )
   } else {
     <p>Loading TermsPage</p>

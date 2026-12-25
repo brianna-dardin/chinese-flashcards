@@ -88,7 +88,7 @@ def to_date_string(date):
 
 def convert_date_columns(df):
     for col in df.columns.to_list():
-        has_nulls = pd.to_datetime(df.eval(col), format='%d/%m/%Y', errors='coerce').isnull().any()
+        has_nulls = pd.to_datetime(df[col].dropna(), format='%d/%m/%Y', errors='coerce').isnull().any()
         if not has_nulls:
             df[col] = df.apply(lambda row: to_date_string(row[col]), axis=1)
     return df
@@ -175,7 +175,7 @@ def get_session_flashcards(session_id, page):
     if len(df) != 1:
         abort(400, "Session ID does not exist")
 
-    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.new_level, f.original_level, t.created_date")
+    card_df = get_flash_cards("WHERE f.session_id = " + str(session_id), page, "f.number_incorrect desc, f.original_level, f.new_level, t.created_date")
     card_df = convert_date_columns(card_df)
     return card_df.to_json(orient="records", force_ascii=False)
 
@@ -466,3 +466,74 @@ def edit_this_session(session_id):
         abort(500, "Term update failed")
 
     return get_this_session(session_id)
+
+pin_yin_dict = {
+    "ā": {"plain": "a", "tone": "1"},
+    "ē": {"plain": "e", "tone": "1"},
+    "ī": {"plain": "i", "tone": "1"},
+    "ō": {"plain": "o", "tone": "1"},
+    "ū": {"plain": "u", "tone": "1"},
+    "ǖ": {"plain": "v", "tone": "1"},
+    "á": {"plain": "a", "tone": "2"},
+    "é": {"plain": "e", "tone": "2"},
+    "í": {"plain": "i", "tone": "2"},
+    "ó": {"plain": "o", "tone": "2"},
+    "ú": {"plain": "u", "tone": "2"},
+    "ǘ": {"plain": "v", "tone": "2"},
+    "ǎ": {"plain": "a", "tone": "3"},
+    "ě": {"plain": "e", "tone": "3"},
+    "ǐ": {"plain": "i", "tone": "3"},
+    "ǒ": {"plain": "o", "tone": "3"},
+    "ǔ": {"plain": "u", "tone": "3"},
+    "ǚ": {"plain": "v", "tone": "3"},
+    "à": {"plain": "a", "tone": "4"},
+    "è": {"plain": "e", "tone": "4"},
+    "ì": {"plain": "i", "tone": "4"},
+    "ò": {"plain": "o", "tone": "4"},
+    "ù": {"plain": "u", "tone": "4"},
+    "ǜ": {"plain": "v", "tone": "4"},
+}
+
+def generate_sound_url(pinyin):
+    pin_yin_list = pinyin.casefold().split(" ")
+    new_pin_yin = ""
+    for pin_yin in pin_yin_list:
+        this_pin_yin = ""
+        for letter in pin_yin:
+            if letter in pin_yin_dict.keys():
+                this_pin_yin += pin_yin.replace(letter, pin_yin_dict[letter]["plain"])
+                this_pin_yin += pin_yin_dict[letter]["tone"]
+                break
+        if len(this_pin_yin) == 0:
+            this_pin_yin += pin_yin + "5"
+        new_pin_yin += this_pin_yin
+    if len(new_pin_yin) > 0:
+        return f"https://dictionary.writtenchinese.com/sounds/{new_pin_yin}.mp3"
+    else:
+        return None
+
+@app.route("/api/term/new", methods=["POST"])
+def create_new_term():
+    if not request.json or not 'characters' in request.json or not 'pinyin' in request.json\
+            or not 'english' in request.json:
+        abort(400, "Some required data is missing. Please fill all required fields and try again.")
+
+    term_dict = request.json
+    term_dict['current_level'] = '1'
+    term_dict['active'] = 1
+    term_dict['sound_url'] = generate_sound_url(term_dict['pinyin'])
+
+    today = get_today()
+    date_string = today.isoformat(sep=' ')
+    term_dict['created_date'] = date_string.split(".")[0]
+
+    ins = terms_table.insert().values(term_dict)
+    conn = engine.connect()
+    result = conn.execute(ins)
+    conn.commit()
+
+    if result.rowcount != 1:
+        abort(500, "Term insert failed")
+
+    term_dict["id"] = result.inserted_primary_key[0]
+    return jsonify(term_dict)
