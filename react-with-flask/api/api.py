@@ -93,23 +93,39 @@ def convert_date_columns(df):
             df[col] = df.apply(lambda row: to_date_string(row[col]), axis=1)
     return df
 
-def get_count(table):
-    count_stmt = select(func.count()).select_from(table)
+def get_term_where_clause(search_term):
+    where_clause = ""
+    if search_term:
+        search_cols = ["pinyin", "characters", "traditional", "english"]
+        where_list = []
+        for col in search_cols:
+            where_list.append(f"{col} like '%%{search_term}%%'")
+        where_clause += f" where {' or '.join(where_list)}"
+    return where_clause
+
+@app.route("/api/session/count", methods=["GET"])
+def get_session_count():
+    count_stmt = select(func.count()).select_from(sessions_table)
     conn = engine.connect()
     result = conn.execute(count_stmt)
     return str(result.scalar())
 
-@app.route("/api/session/count", methods=["GET"])
-def get_session_count():
-    return get_count(sessions_table)
-
 @app.route("/api/term/count", methods=["GET"])
 def get_term_count():
-    return get_count(terms_table)
+    term_query = "select count(*) as total from terms"
+    search_term = request.args.get('q', "")
+    term_query += get_term_where_clause(search_term)
+    df = pd.read_sql(term_query, engine)
+    if len(df) > 0:
+        return str(df.iloc[0]["total"])
+    else:
+        return "0"
 
-@app.route("/api/session/page/<int:page>", methods=["GET"])
-def get_sessions(page):
-    if not isinstance(page, int):
+@app.route("/api/session", methods=["GET"])
+def get_sessions():
+    try:
+        page = int(request.args.get('page', "1"))
+    except:
         abort(400, "Page must be an integer")
 
     offset = ITEM_PAGE_SIZE * (page-1)
@@ -124,25 +140,34 @@ def get_sessions(page):
     df = convert_date_columns(df)
     return df.to_json(orient="records", force_ascii=False)
 
-@app.route("/api/term/page/<int:page>", methods=["GET"])
-def get_terms(page):
-    if not isinstance(page, int):
+@app.route("/api/term", methods=["GET"])
+def get_terms():
+    try:
+        page = int(request.args.get('page', "1"))
+    except:
         abort(400, "Page must be an integer")
 
+    term_query = f"select * from terms"
+    search_term = request.args.get('q', "")
+    term_query += get_term_where_clause(search_term)
+
     offset = ITEM_PAGE_SIZE * (page-1)
-    term_query = f"select * from terms limit {ITEM_PAGE_SIZE} offset {offset}"
+    term_query += f" limit {ITEM_PAGE_SIZE} offset {offset}"
     df = pd.read_sql(term_query, engine)
 
-    term_ids = [str(x) for x in list(df["id"].unique())]
-    query = "SELECT f.*, s.completed_date FROM flashcards f "
-    query += "LEFT JOIN sessions s ON s.id = f.session_id "
-    query += f"WHERE term_id in ({','.join(term_ids)})"
-    card_df = pd.read_sql(query, engine)
+    if len(df) > 0:
+        term_ids = [str(x) for x in list(df["id"].unique())]
+        query = "SELECT f.*, s.completed_date FROM flashcards f "
+        query += "LEFT JOIN sessions s ON s.id = f.session_id "
+        query += f"WHERE term_id in ({','.join(term_ids)})"
+        card_df = pd.read_sql(query, engine)
 
-    df = prepare_data(df, card_df, "term_id")
-    df = process_session_dates(df, card_df)
-    df = convert_date_columns(df)
-    return df.to_json(orient="records", force_ascii=False)
+        df = prepare_data(df, card_df, "term_id")
+        df = process_session_dates(df, card_df)
+        df = convert_date_columns(df)
+        return df.to_json(orient="records", force_ascii=False)
+    else:
+        return "[]"
 
 def get_flash_cards(where_clause, page=0, order_by=None):
     term_cols = ['t.characters', 't.traditional', 't.english', 't.pinyin', 't.sound_url',
