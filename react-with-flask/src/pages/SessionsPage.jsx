@@ -42,7 +42,9 @@ export default function SessionsPage() {
           "link" : "/session/" + s.id
       }};
       Object.entries(s).forEach(([k, v], j) => {
-        if (k != "id") {
+        if (k.includes("percent")) {
+          sessObj[k] = (v * 100).toFixed(2).toString() + "%"
+        } else if (k != "id") {
           sessObj[k] = v
         }
       });

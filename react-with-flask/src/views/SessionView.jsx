@@ -66,11 +66,11 @@ export default function SessionView() {
                         </tr>
                         <tr>
                             <td><strong>Number of Times Correct:</strong> {session.total_correct}</td>
-                            <td><strong>Percentage Correct:</strong> {session.percent_correct * 100}%</td>
+                            <td><strong>Percentage Correct:</strong> {(session.percent_correct * 100).toFixed(2)}%</td>
                         </tr>
                         <tr>
                             <td><strong>Number of Times Incorrect:</strong> {session.total_incorrect}</td>
-                            <td><strong>Percentage Incorrect:</strong> {session.percent_incorrect * 100}%</td>
+                            <td><strong>Percentage Incorrect:</strong> {(session.percent_incorrect * 100).toFixed(2)}%</td>
                         </tr>
                     </tbody>
                 </Table>

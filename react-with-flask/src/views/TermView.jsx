@@ -91,11 +91,11 @@ export default function TermView() {
                         </tr>
                         <tr>
                             <td><strong>Number of Times Correct:</strong> {term.total_correct}</td>
-                            <td><strong>Percentage Correct:</strong> {term.percent_correct * 100}%</td>
+                            <td><strong>Percentage Correct:</strong> {(term.percent_correct * 100).toFixed(2)}%</td>
                         </tr>
                         <tr>
                             <td><strong>Number of Times Incorrect:</strong> {term.total_incorrect}</td>
-                            <td><strong>Percentage Incorrect:</strong> {term.percent_incorrect * 100}%</td>
+                            <td><strong>Percentage Incorrect:</strong> {(term.percent_incorrect * 100).toFixed(2)}%</td>
                         </tr>
                     </tbody>
                 </Table>
