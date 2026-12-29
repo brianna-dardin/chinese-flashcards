@@ -85,6 +85,7 @@ export default function CreateSession(props) {
                         <Form.Select
                             required
                             onChange={onLevelChange}>
+                        <option key='blankChoice' hidden value>--Select--</option>
                         {levelOptions}
                         </Form.Select>
                     </Form.Group>

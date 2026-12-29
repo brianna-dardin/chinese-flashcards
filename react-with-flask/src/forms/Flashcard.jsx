@@ -46,9 +46,9 @@ export default function Flashcard(props) {
                         <h4>{props.card.english}</h4>
                         <audio controls="controls" src={props.card.sound_url}></audio>
                     </Card.Body>
-                    <Card.Footer>
-                        <Button variant="success" onClick={gotCorrect} className="float-start">I got this correct</Button>
-                        <Button variant="danger" onClick={gotIncorrect} className="float-end">I got this wrong</Button>
+                    <Card.Footer className="text-lg">
+                        <Button variant="success" onClick={gotCorrect} className="float-start btn-lg">I got this correct</Button>
+                        <Button variant="danger" onClick={gotIncorrect} className="float-end btn-lg">I got this wrong</Button>
                     </Card.Footer>
                 </Card>
             )
