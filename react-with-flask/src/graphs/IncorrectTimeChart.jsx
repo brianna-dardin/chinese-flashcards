@@ -17,24 +17,21 @@ export default function IncorrectTimeChart() {
         const maxDomain = parseInt((Math.ceil(Math.max(...justIncorrect) / 5) * 5));
 
         return (
-            <>
-                <LineChart
-                    style={{ width: '100%', aspectRatio: 1.5, maxHeight: '50vh' }} //1.618
-                    responsive
-                    data={data}
-                >
-                    <CartesianGrid strokeDasharray="5 5" />
-                    <Line type="monotone" dataKey="percent_incorrect" strokeWidth={2} name="Percent Incorrect" />
-                    <XAxis dataKey="month_year" />
-                    <YAxis 
-                        width="auto" 
-                        label={{ value: 'Percent Incorrect', position: 'insideLeft', angle: -90 }}
-                        domain={[0, maxDomain]} />
-                    <Legend />
-                    <Tooltip />
-                </LineChart>
-            </>
-            
+            <LineChart
+                style={{ width: '100%', aspectRatio: 1.5, maxHeight: '50vh' }}
+                responsive
+                data={data}
+            >
+                <CartesianGrid strokeDasharray="5 5" />
+                <Line type="monotone" dataKey="percent_incorrect" strokeWidth={2} name="Percent Incorrect" />
+                <XAxis dataKey="month_year" />
+                <YAxis 
+                    width="auto" 
+                    label={{ value: 'Percent Incorrect', position: 'insideLeft', angle: -90 }}
+                    domain={[0, maxDomain]} />
+                <Legend />
+                <Tooltip />
+            </LineChart>
         )
     } else {
         return (

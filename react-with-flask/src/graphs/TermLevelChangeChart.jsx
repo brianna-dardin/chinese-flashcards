@@ -22,23 +22,20 @@ export default function TermLevelChangeChart(props) {
             })
 
             return (
-                <>
-                    <LineChart
-                        style={{ width: '100%', aspectRatio: 1.5, maxHeight: '50vh' }} //1.618
-                        responsive
-                        data={newFlashcards}
-                    >
-                        <CartesianGrid strokeDasharray="5 5" />
-                        <Line type="monotone" dataKey="new_level" strokeWidth={2} name="New Level" />
-                        <XAxis dataKey="completed_date" />
-                        <YAxis 
-                            width="auto" 
-                            label={{ value: 'Completed Date', position: 'insideLeft', angle: -90 }} />
-                        <Legend />
-                        <Tooltip />
-                    </LineChart>
-                </>
-                
+                <LineChart
+                    style={{ width: '100%', aspectRatio: 1.5, maxHeight: '50vh' }}
+                    responsive
+                    data={newFlashcards}
+                >
+                    <CartesianGrid strokeDasharray="5 5" />
+                    <Line type="monotone" dataKey="new_level" strokeWidth={2} name="New Level" />
+                    <XAxis dataKey="completed_date" />
+                    <YAxis 
+                        width="auto" 
+                        label={{ value: 'Completed Date', position: 'insideLeft', angle: -90 }} />
+                    <Legend />
+                    <Tooltip />
+                </LineChart>
             )
         } else {
             return loading
