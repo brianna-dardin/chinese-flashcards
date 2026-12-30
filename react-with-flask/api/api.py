@@ -605,6 +605,7 @@ def get_session_incorrect_stats():
     GROUP BY completed_year, completed_month
     """
     df = pd.read_sql(query, engine)
-    
+
+    df["month_year"] = df.apply(lambda row: f"{str(int(row['completed_month']))}/{str(int(row['completed_year']))}", axis=1)
     df["percent_incorrect"] = df.apply(lambda row: round((row["total_incorrect"] / row["total_cards"]) * 100, 2), axis=1)
     return df.to_json(orient="records", force_ascii=False)
