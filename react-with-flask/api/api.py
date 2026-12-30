@@ -591,3 +591,20 @@ def get_term_levels():
         "inactive_terms" : inactive_levels["8"],
         "last_term_date" : term_df.iloc[0]["created_date"].strftime("%D %r")
     })
+
+@app.route("/api/session/incorrect", methods=["GET"])
+def get_session_incorrect_stats():
+    query = """
+    SELECT Extract(YEAR FROM s.completed_date) as completed_year, 
+    Extract(MONTH FROM s.completed_date) as completed_month, 
+    SUM(f.number_incorrect) as total_incorrect,
+    COUNT(f.id) as total_cards
+    FROM flashcards f
+    LEFT JOIN sessions s ON s.id = f.session_id
+    WHERE s.completed_date != ''
+    GROUP BY completed_year, completed_month
+    """
+    df = pd.read_sql(query, engine)
+    
+    df["percent_incorrect"] = df.apply(lambda row: round((row["total_incorrect"] / row["total_cards"]) * 100, 2), axis=1)
+    return df.to_json(orient="records", force_ascii=False)
