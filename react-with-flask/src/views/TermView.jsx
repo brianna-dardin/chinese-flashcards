@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "react-router";
 import Table from 'react-bootstrap/Table';
 import ListTable from "../components/ListTable";
+import TermLevelChangeChart from "../graphs/TermLevelChangeChart";
 
 const PAGE_SIZE = 10;
 
@@ -55,10 +56,16 @@ export default function TermView() {
             }
         })
         
-        const flashcardSection = flashcards.length > 0 ? 
-            <ListTable data={newFlashcards} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
-            :
-            <div className="text-center">This term has not yet appeared in a flashcard session!</div>;
+        let flashcardSection = <div className="text-center">This term has not yet appeared in a flashcard session!</div>;
+        if (flashcards.length > 0) {
+            flashcardSection = <>
+                <h4>Level Change Over Time</h4>
+                <TermLevelChangeChart termId={term.id}/>
+                <hr/>
+                <h4>All Flashcards</h4>
+                <ListTable data={newFlashcards} currentPage={currentPage} totalPages={totalPages} onPageChange={updateCurrentPage}/>
+            </>
+        }
 
         return (
             <>
@@ -100,7 +107,6 @@ export default function TermView() {
                     </tbody>
                 </Table>
                 <hr/>
-                <h4>Flashcards</h4>
                 {flashcardSection}
             </>
         )

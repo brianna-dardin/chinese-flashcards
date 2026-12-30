@@ -261,11 +261,11 @@ def get_next_session_data():
 
     today = get_today().date()
 
-    sess_num = last_sess_df.iloc[0]['session_number']
-    if today > last_sess_df.iloc[0]['completed_date']:
+    last_sess = last_sess_df.iloc[0]
+    sess_num = last_sess['session_number']
+    completed_date = last_sess['completed_date']
+    if today >= completed_date:
         sess_num += 1
-    elif today == last_sess_df.iloc[0]['completed_date']:
-        return { "sess_num" : sess_num, "next_level" : None }
 
     if sess_num % 2 > 0:
         next_level = "2"
@@ -280,31 +280,36 @@ def get_next_session_data():
     if sess_num % 16 == 0 and (sess_num / 16) % 2 > 0:
         next_level = "7"
 
-    return { "sess_num" : sess_num, "next_level" : next_level }
+    return { "sess_num" : sess_num, "next_level" : next_level, "last_completed_date" : completed_date, "today" : today }
+
+def get_term_agg_levels(where_clause=None):
+    today_str = get_today().strftime("%Y-%m-%d")
+
+    term_query = "select current_level, count(*) as total from terms"
+    if where_clause:
+        term_query += f" where {where_clause}"
+    term_query += " group by current_level"
+    term_agg_df = pd.read_sql(term_query, engine)
+
+    level_dict = {}
+    for i, row in term_agg_df.iterrows():
+        level_dict[row["current_level"]] = row["total"]
+    return level_dict
 
 @app.route("/api/session/levels", methods=["GET"])
 def prepare_new_session():
     next_session_dict = get_next_session_data()
 
     level_list = ["1"]
-    if next_session_dict["next_level"]:
+    if next_session_dict["next_level"] and next_session_dict["today"] > next_session_dict["last_completed_date"]:
         level_list.extend([next_session_dict["next_level"], "8"])
     else:
         level_list.append("8")
 
-    today = get_today()
-    today_str = today.strftime("%Y-%m-%d")
-
-    term_query = "select current_level, count(*) as total from terms "
-    term_query += f"where current_level in ({','.join(level_list)}) "
-    term_query += "and (level_updated_date is null or level_updated_date < '{}') ".format(today_str)
-    term_query += "and active = 1 "
-    term_query += "group by current_level"
-    term_agg_df = pd.read_sql(term_query, engine)
-
-    level_dict = {}
-    for i, row in term_agg_df.iterrows():
-        level_dict[row["current_level"]] = row["total"]
+    today_str = get_today().strftime("%Y-%m-%d")
+    term_query = "(level_updated_date is null or level_updated_date < '{}') ".format(today_str)
+    term_query += f"and current_level in ({','.join(level_list)}) and active = 1"
+    level_dict = get_term_agg_levels(term_query)
 
     return jsonify(level_dict)
 
@@ -324,7 +329,7 @@ def create_new_session():
     level_list = []
     if level_drawn == "1":
         level_list.append("1")
-    if next_session_dict["next_level"]:
+    if next_session_dict["next_level"] and next_session_dict["today"] > next_session_dict["last_completed_date"]:
         level_list.append(next_session_dict["next_level"])
 
     if len(level_list) > 0:
@@ -562,3 +567,45 @@ def create_new_term():
 
     term_dict["id"] = result.inserted_primary_key[0]
     return jsonify(term_dict)
+
+@app.route("/api/term/levels", methods=["GET"])
+def get_term_levels():
+    next_session_dict = get_next_session_data()
+
+    active_query = "active = 1"
+    active_levels = get_term_agg_levels(active_query)
+    for i in range(1,9):
+        if str(i) not in active_levels.keys():
+            active_levels[str(i)] = 0
+
+    inactive_query = "active = 0"
+    inactive_levels = get_term_agg_levels(inactive_query)
+
+    term_query = "select created_date from terms order by created_date desc limit 1"
+    term_df = pd.read_sql(term_query, engine)
+
+    return jsonify({
+        "next_session_level" : next_session_dict["next_level"],
+        "last_session_date" : next_session_dict["last_completed_date"],
+        "active_levels" : active_levels,
+        "inactive_terms" : inactive_levels["8"],
+        "last_term_date" : term_df.iloc[0]["created_date"].strftime("%D %r")
+    })
+
+@app.route("/api/session/incorrect", methods=["GET"])
+def get_session_incorrect_stats():
+    query = """
+    SELECT Extract(YEAR FROM s.completed_date) as completed_year, 
+    Extract(MONTH FROM s.completed_date) as completed_month, 
+    SUM(f.number_incorrect) as total_incorrect,
+    COUNT(f.id) as total_cards
+    FROM flashcards f
+    LEFT JOIN sessions s ON s.id = f.session_id
+    WHERE s.completed_date != ''
+    GROUP BY completed_year, completed_month
+    """
+    df = pd.read_sql(query, engine)
+
+    df["month_year"] = df.apply(lambda row: f"{str(int(row['completed_month']))}/{str(int(row['completed_year']))}", axis=1)
+    df["percent_incorrect"] = df.apply(lambda row: round((row["total_incorrect"] / row["total_cards"]) * 100, 2), axis=1)
+    return df.to_json(orient="records", force_ascii=False)
